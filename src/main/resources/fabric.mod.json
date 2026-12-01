@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "antipulse",
+  "version": "1.0.0",
+  "name": "Anti-Pulse",
+  "description": "Visuals & PvP Client",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.antipulse.mod.AntiPulseMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.9",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
