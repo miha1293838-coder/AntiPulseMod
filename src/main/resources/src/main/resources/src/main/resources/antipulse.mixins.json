@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.antipulse.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AntiPulseMixins$GameRendererMixin",
+    "AntiPulseMixins$CameraMixin",
+    "AntiPulseMixins$ClientWorldMixin",
+    "AntiPulseMixins$OverlayMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
