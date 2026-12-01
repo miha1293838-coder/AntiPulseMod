@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.antipulse.mod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CoreMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
