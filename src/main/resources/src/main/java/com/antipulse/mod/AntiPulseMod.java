@@ -2,11 +2,6 @@ package com.antipulse.mod;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.gui.DrawContext;
@@ -15,7 +10,6 @@ import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.*;
-import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -28,7 +22,6 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -36,63 +29,17 @@ import java.util.stream.Collectors;
 public class AntiPulseMod implements ClientModInitializer {
     public static MinecraftClient mc;
     public static final List<Module> MODULES = new ArrayList<>();
-    private static KeyBinding openGuiKey;
 
     @Override
     public void onInitializeClient() {
         mc = MinecraftClient.getInstance();
         registerFirst32();
         AntiPulseExtra.registerSecond32(MODULES);
-
-        openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.antipulse.clickgui",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_SHIFT,
-                "category.antipulse"
-        ));
-
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (openGuiKey.wasPressed()) {
-                client.setScreen(new ClickGuiScreen());
-            }
-            for (Module m : MODULES) {
-                if (m.isEnabled()) m.onTick();
-            }
-        });
-
-        HudRenderCallback.EVENT.register((ctx, tickCounter) -> {
-            for (Module m : MODULES) {
-                if (m.isEnabled()) m.onRender2D(ctx);
-            }
-        });
-
-        WorldRenderEvents.AFTER_TRANSLUCENT.register(this::onRenderWorld);
-    }
-
-    private void onRenderWorld(WorldRenderContext context) {
-        if (mc == null || mc.player == null || mc.world == null) return;
-
-        MatrixStack matrices = context.matrixStack();
-        Vec3d cam = context.camera().getPos();
-        float td = context.tickCounter().getTickDelta(true);
-
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
-        RenderSystem.depthMask(false);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-
-        for (Module m : MODULES) {
-            if (m.isEnabled()) m.onRender3D(matrices, cam, td);
-        }
-
-        RenderSystem.depthMask(true);
-        RenderSystem.enableCull();
-        RenderSystem.disableBlend();
     }
 
     // ================= БЕЗОПАСНЫЙ РЕНДЕР СКРУГЛЕНИЙ (1.21.4) =================
+    
+        
 
     public static void drawRoundedRect(DrawContext context, float x, float y, float width, float height, float radius, int color) {
         if (width <= 0 || height <= 0) return;
