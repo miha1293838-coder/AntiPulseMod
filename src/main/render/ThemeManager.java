@@ -1,4 +1,4 @@
-package com.antipulse.render;
+package com.antipulse.mod.render;
 
 import java.awt.Color;
 
