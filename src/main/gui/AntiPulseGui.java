@@ -1,41 +1,87 @@
-package com.antipulse.mixin;
+package com.antipulse.mod.gui;
 
-import com.antipulse.modules.ModuleManager;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.item.HeldItemRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.antipulse.mod.modules.ModuleManager;
+import com.antipulse.mod.render.ThemeManager;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
 
-@Mixin(HeldItemRenderer.class)
-public class MixinHeldItemRenderer {
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.List;
 
-    @Inject(method = "renderFirstPersonItem", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/item/ModelTransformationMode;ZLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V"))
-    private void onRenderItem(AbstractClientPlayerEntity player, float tickDelta, float pitch,
-                              Hand hand, float swingProgress, ItemStack item, float equipProgress,
-                              MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
-        
-        if (!ModuleManager.isEnabled("SwingAnimation") || hand != Hand.MAIN_HAND || item.isEmpty()) return;
+public class AntiPulseGui extends Screen {
 
-        float scale = 0.85f;
-        matrices.scale(scale, scale, scale);
-        matrices.translate(0.1f, -0.05f, -0.05f);
+    public AntiPulseGui() {
+        super(Text.literal("AntiPulse Visuals"));
+    }
 
-        if (swingProgress > 0.0f) {
-            float smoothSwing = MathHelper.sin(swingProgress * (float) Math.PI);
-            float sqrtSwing = MathHelper.sin(MathHelper.sqrt(swingProgress) * (float) Math.PI);
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        context.fill(0, 0, this.width, this.height, new Color(0, 0, 0, 110).getRGB());
 
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-smoothSwing * 55.0f));
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(sqrtSwing * 25.0f));
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-sqrtSwing * 35.0f));
+        int panelWidth = 175;
+        int headerHeight = 24;
+        int itemHeight = 20;
+        List<String> names = new ArrayList<>(ModuleManager.MODULES.keySet());
+        int totalHeight = headerHeight + names.size() * itemHeight + 6;
+
+        int x = (this.width - panelWidth) / 2;
+        int y = (this.height - totalHeight) / 2;
+
+        context.fill(x, y, x + panelWidth, y + totalHeight, ThemeManager.BACKGROUND.getRGB());
+        context.fillGradient(x, y, x + panelWidth, y + 2, ThemeManager.PRIMARY.getRGB(), ThemeManager.SECONDARY.getRGB());
+        context.drawCenteredTextWithShadow(this.textRenderer, "ANTIPULSE // VISUALS", x + panelWidth / 2, y + 8, Color.WHITE.getRGB());
+
+        int currentY = y + headerHeight;
+        for (String modName : names) {
+            boolean enabled = ModuleManager.isEnabled(modName);
+            boolean hovered = mouseX >= x + 4 && mouseX <= x + panelWidth - 4 && mouseY >= currentY && mouseY <= currentY + itemHeight - 2;
+
+            int btnColor = enabled ? ThemeManager.PRIMARY.getRGB() : (hovered ? new Color(35, 38, 48).getRGB() : new Color(24, 26, 34).getRGB());
+            context.fill(x + 4, currentY, x + panelWidth - 4, currentY + itemHeight - 2, btnColor);
+
+            if (enabled) {
+                context.fillGradient(x + 4, currentY, x + 6, currentY + itemHeight - 2, ThemeManager.SECONDARY.getRGB(), Color.WHITE.getRGB());
+            }
+
+            int textColor = enabled ? Color.WHITE.getRGB() : new Color(160, 165, 175).getRGB();
+            context.drawTextWithShadow(this.textRenderer, modName, x + 12, currentY + 5, textColor);
+
+            String status = enabled ? "ON" : "OFF";
+            context.drawTextWithShadow(this.textRenderer, status, x + panelWidth - this.textRenderer.getWidth(status) - 10, currentY + 5, textColor);
+
+            currentY += itemHeight;
         }
     }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            int panelWidth = 175;
+            int headerHeight = 24;
+            int itemHeight = 20;
+            List<String> names = new ArrayList<>(ModuleManager.MODULES.keySet());
+            int totalHeight = headerHeight + names.size() * itemHeight + 6;
+
+            int x = (this.width - panelWidth) / 2;
+            int y = (this.height - totalHeight) / 2;
+
+            int currentY = y + headerHeight;
+            for (String modName : names) {
+                if (mouseX >= x + 4 && mouseX <= x + panelWidth - 4 && mouseY >= currentY && mouseY <= currentY + itemHeight - 2) {
+                    ModuleManager.toggle(modName);
+                    return true;
+                }
+                currentY += itemHeight;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
 }
+
