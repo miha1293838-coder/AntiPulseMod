@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "antipulse",
+  "version": "1.0.0",
+  "name": "AntiPulse",
+  "description": "Cosmetic visuals, hit sounds, and low-end PC optimization mode.",
+  "authors": ["miha1293838"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.antipulse.mod.AntiPulseMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
