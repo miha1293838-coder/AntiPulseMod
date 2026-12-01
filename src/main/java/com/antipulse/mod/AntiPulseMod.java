@@ -12,7 +12,7 @@ import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.client.option.GraphicsMode;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.option.ParticlesMode;
+import net.minecraft.client.option.ParticleMode;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.math.MatrixStack;
@@ -97,7 +97,7 @@ public class AntiPulseMod implements ClientModInitializer {
 
             MatrixStack matrices = context.matrixStack();
             Vec3d cameraPos = context.camera().getPos();
-            float tickDelta = context.tickDelta();
+            float tickDelta = context.tickCounter().getTickDelta(true);
 
             double px = client.player.prevX + (client.player.getX() - client.player.prevX) * tickDelta - cameraPos.x;
             double py = client.player.prevY + (client.player.getY() - client.player.prevY) * tickDelta - cameraPos.y + client.player.getHeight() + 0.35;
@@ -135,7 +135,7 @@ public class AntiPulseMod implements ClientModInitializer {
 
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
-            if (client.player == null || client.options.debugEnabled) return;
+            if (client.player == null || client.getDebugHud().shouldShowDebugHud()) return;
 
             String modeTag = potatoMode ? " §e[OPT]" : "";
             String hudText = "§bAntiPulse §7| §fFPS: " + client.getCurrentFps() + modeTag;
@@ -149,16 +149,17 @@ public class AntiPulseMod implements ClientModInitializer {
         if (enable) {
             client.options.getGraphicsMode().setValue(GraphicsMode.FAST);
             client.options.getCloudRenderMode().setValue(CloudRenderMode.OFF);
-            client.options.getParticles().setValue(ParticlesMode.MINIMAL);
+            client.options.getParticles().setValue(ParticleMode.MINIMAL);
             client.options.getEntityShadows().setValue(false);
             client.options.getBiomeBlendRadius().setValue(0);
         } else {
             client.options.getGraphicsMode().setValue(GraphicsMode.FANCY);
             client.options.getCloudRenderMode().setValue(CloudRenderMode.FANCY);
-            client.options.getParticles().setValue(ParticlesMode.ALL);
+            client.options.getParticles().setValue(ParticleMode.ALL);
             client.options.getEntityShadows().setValue(true);
             client.options.getBiomeBlendRadius().setValue(2);
         }
         client.worldRenderer.reload();
     }
 }
+
