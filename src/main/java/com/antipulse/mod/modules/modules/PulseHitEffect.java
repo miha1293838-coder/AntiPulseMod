@@ -1,9 +1,10 @@
-package com.antipulse.modules;
+package com.antipulse.mod.modules;
 
-import com.antipulse.hud.AntiPulseHud;
+import com.antipulse.mod.hud.AntiPulseHud;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Vec3d;
 
@@ -18,7 +19,6 @@ public class PulseHitEffect {
 
                 if (ModuleManager.isEnabled("PulseHit")) {
                     Vec3d center = target.getPos().add(0, target.getHeight() * 0.5, 0);
-                    // В режиме картошки спавним меньше частиц для экономии FPS
                     int points = ModuleManager.isEnabled("PotatoMode") ? 10 : 24;
                     double radius = 0.75;
 
@@ -30,10 +30,15 @@ public class PulseHitEffect {
                         double offsetX = Math.cos(angle) * radius;
                         double offsetZ = Math.sin(angle) * radius;
 
-                        DustParticleEffect particle = (i % 2 == 0) ? bluePulse : purplePulse;
-                        world.addParticle(particle,
+                        world.addParticle((i % 2 == 0) ? bluePulse : purplePulse,
                                 center.x + offsetX, center.y, center.z + offsetZ,
                                 offsetX * 0.15, 0.05, offsetZ * 0.15);
+
+                        if (i % 4 == 0 && !ModuleManager.isEnabled("PotatoMode")) {
+                            world.addParticle(ParticleTypes.END_ROD,
+                                    center.x + offsetX, center.y, center.z + offsetZ,
+                                    offsetX * 0.2, 0.1, offsetZ * 0.2);
+                        }
                     }
                 }
             }
@@ -41,3 +46,5 @@ public class PulseHitEffect {
         });
     }
 }
+
+                     
