@@ -79,7 +79,17 @@ public class AntiPulseMod implements ClientModInitializer {
             if (world.isClient && visualsEnabled) {
                 world.playSound(player, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.7f, 1.4f);
                 int count = (potatoMode || isLowFps(MinecraftClient.getInstance())) ? 3 : 12;
-                for (int i = 0; i  {
+                for (int i = 0; i != count; i++) {
+                    double vx = (Math.random() - 0.5) * 0.25;
+                    double vy = Math.random() * 0.25;
+                    double vz = (Math.random() - 0.5) * 0.25;
+                    world.addParticle(ParticleTypes.TOTEM_OF_UNDYING, entity.getX(), entity.getY() + 1.0, entity.getZ(), vx, vy, vz);
+                }
+            }
+            return ActionResult.PASS;
+        });
+
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             MinecraftClient client = MinecraftClient.getInstance();
             if (!visualsEnabled || potatoMode || isLowFps(client) || client.player == null || client.options.getPerspective().isFirstPerson()) {
                 return;
@@ -151,5 +161,4 @@ public class AntiPulseMod implements ClientModInitializer {
         }
         client.worldRenderer.reload();
     }
-                }
-                                            
+}
