@@ -148,7 +148,6 @@ public class AntiPulseMod implements ClientModInitializer {
 
         @Override
         public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-            // Затемнение без конфликта с blur в 1.21.4
             ctx.fill(0, 0, this.width, this.height, 0x7707070D);
 
             int startX = 16;
@@ -157,7 +156,6 @@ public class AntiPulseMod implements ClientModInitializer {
             for (Category cat : Category.values()) {
                 int y = 20;
 
-                // Шапка категории
                 drawRoundedRect(ctx, startX, y, panelW, 19, 5, 0xFF6A1B9A);
                 ctx.drawTextWithShadow(this.textRenderer, cat.title, startX + 7, y + 6, 0xFFFFFFFF);
                 y += 21;
@@ -242,7 +240,176 @@ public class AntiPulseMod implements ClientModInitializer {
         public final String name;
         public Setting(String name) { this.name = name; }
         public abstract String getLabel();
-                 }
+        public abstract void onClick();
+    }
+
+    public static class BoolSet extends Setting {
+public boolean val;
+public BoolSet(String name, boolean val) { super(name); this.val = val; }
+public boolean isEnabled() { return val; }
+public String getLabel() { return name + ": " + (val ? "ON" : "OFF"); }
+public void onClick() { val = !val; }
+}
+public static class NumSet extends Setting {
+public double val, min, max, step;
+public NumSet(String name, double val, double min, double max, double step) {
+super(name); this.val = val; this.min = min; this.max = max; this.step = step;
+}
+public double getValue() { return val; }
+public String getLabel() { return name + ": " + Math.round(val * 100.0) / 100.0; }
+public void onClick() { val = (val + step > max) ? min : val + step; }
+}
+public static class ModeSet extends Setting {
+public final List modes;
+public int idx = 0;
+public ModeSet(String name, String... modes) { super(name); this.modes = Arrays.asList(modes); }
+public String getMode() { return modes.get(idx); }
+public String getLabel() { return name + ": " + getMode(); }
+public void onClick() { idx = (idx + 1) % modes.size(); }
+}
+public static class Module {
+public final String name;
+public final Category category;
+public boolean enabled;
+public final List settings = new ArrayList<>();
+public Module(String name, Category category, Setting... s) {
+this.name = name;
+this.category = category;
+this.settings.addAll(Arrays.asList(s));
+}
+public void toggle() { enabled = !enabled; }
+public boolean isEnabled() { return enabled; }
+public void onTick() {}
+public void onRender2D(DrawContext ctx) {}
+public void onRender3D(MatrixStack matrices, Vec3d cam, float tickDelta) {}
+}
+public record TimedPos(Vec3d pos, long time) {}
+// ================= FIRST 32 MODULES =================
+private void registerFirst32() {
+BoolSet wmFps = new BoolSet("FPS", true);
+Module wm = new Module("Watermark", Category.HUD, wmFps) {
+@Override public void onRender2D(DrawContext ctx) {
+if (mc == null || mc.player == null) return;
+String t = "ANTI-PULSE" + (wmFps.isEnabled() ? " | " + mc.getCurrentFps() + " FPS" : "");
+drawRoundedRect(ctx, 8, 8, mc.textRenderer.getWidth(t) + 12, 18, 4, 0xCC101018);
+ctx.drawTextWithShadow(mc.textRenderer, t, 14, 13, 0xFFE0AAFF);
+}
+};
+wm.toggle();
+MODULES.add(wm);
+MODULES.add(new Module("TargetHUD", Category.HUD) {
+float anim = 20f;
+@Override public void onRender2D(DrawContext ctx) {
+if (mc == null || !(mc.targetedEntity instanceof LivingEntity target)) return;
+int x = mc.getWindow().getScaledWidth() / 2 + 15, y = mc.getWindow().getScaledHeight() / 2 + 15, w = 125;
+float hp = MathHelper.clamp(target.getHealth(), 0, target.getMaxHealth());
+anim = MathHelper.lerp(0.15f, anim, hp);
+drawRoundedRect(ctx, x, y, w, 40, 6, 0xCC10101A);
+drawRoundedRect(ctx, x + 8, y + 24, w - 16, 6, 3, 0x44FFFFFF);
+drawRoundedRect(ctx, x + 8, y + 24, (w - 16) * (anim / target.getMaxHealth()), 6, 3, 0xFF9D4EDD);
+String name = target instanceof PlayerEntity p ? p.getGameProfile().getName() : target.getName().getString();
+ctx.drawTextWithShadow(mc.textRenderer, name, x + 8, y + 7, 0xFFFFFFFF);
+ctx.drawTextWithShadow(mc.textRenderer, String.format("%.1f", hp), x + w - 28, y + 7, 0xFFE0AAFF);
+}
+});
+MODULES.add(new Module("Keystrokes", Category.HUD) {
+@Override public void onRender2D(DrawContext ctx) {
+if (mc == null || mc.player == null) return;
+int x = 10, y = 35, s = 22, g = 2;
+drawKey(ctx, mc.options.forwardKey, "W", x + s + g, y, s, s);
+drawKey(ctx, mc.options.leftKey, "A", x, y + s + g, s, s);
+drawKey(ctx, mc.options.backKey, "S", x + s + g, y + s + g, s, s);
+drawKey(ctx, mc.options.rightKey, "D", x + (s + g) * 2, y + s + g, s, s);
+drawKey(ctx, mc.options.attackKey, "LMB", x, y + (s + g) * 2, (s * 3 + g) / 2, 18);
+drawKey(ctx, mc.options.useKey, "RMB", x + (s * 3 + g) / 2 + g, y + (s + g) * 2, (s * 3 + g) / 2, 18);
+}
+void drawKey(DrawContext ctx, KeyBinding k, String l, int x, int y, int w, int h) {
+drawRoundedRect(ctx, x, y, w, h, 4, k.isPressed() ? 0xDD7B2CBF : 0xAA101018);
+ctx.drawTextWithShadow(mc.textRenderer, l, x + (w - mc.textRenderer.getWidth(l)) / 2, y + (h - 8) / 2, 0xFFFFFFFF);
+}
+});
+MODULES.add(new Module("ArmorHUD", Category.HUD) {
+@Override public void onRender2D(DrawContext ctx) {
+if (mc == null || mc.player == null) return;
+int x = mc.getWindow().getScaledWidth() / 2 + 12, y = mc.getWindow().getScaledHeight() - 56;
+for (int i = 3; i >= 0; i--) {
+ItemStack st = mc.player.getInventory().getArmorStack(i);
+if (!st.isEmpty()) { ctx.drawItem(st, x, y); ctx.drawStackOverlay(mc.textRenderer, st, x, y); x += 18; }
+}
+}
+});
+MODULES.add(new Module("PotionsHUD", Category.HUD) {
+@Override public void onRender2D(DrawContext ctx) {
+if (mc == null || mc.player == null) return;
+int y = 120;
+for (StatusEffectInstance e : mc.player.getStatusEffects()) {
+String t = e.getEffectType().value().getName().getString() + " (" + StatusEffectUtil.getDurationText(e, 1f, 20f).getString() + ")";
+drawRoundedRect(ctx, 10, y, mc.textRenderer.getWidth(t) + 10, 15, 4, 0xAA101018);
+ctx.drawTextWithShadow(mc.textRenderer, t, 15, y + 4, 0xFFE0AAFF);
+y += 18;
+}
+}
+});
+MODULES.add(new Module("Cooldowns", Category.HUD) {
+final Item[] items = {Items.ENDER_PEARL, Items.CHORUS_FRUIT, Items.GOLDEN_APPLE, Items.SHIELD};
+@Override public void onRender2D(DrawContext ctx) {
+if (mc == null || mc.player == null) return;
+int y = 210;
+for (Item i : items) {
+float p = mc.player.getItemCooldownManager().getCooldownProgress(i.getDefaultStack(), 0);
+if (p > 0) {
+String t = i.getName().getString() + ": " + (int)(p * 100) + "%";
+drawRoundedRect(ctx, 10, y, mc.textRenderer.getWidth(t) + 10, 15, 4, 0xAA101018);
+ctx.drawTextWithShadow(mc.textRenderer, t, 15, y + 4, 0xFF9D4EDD);
+y += 18;
+}
+}
+}
+});
+MODULES.add(new Module("InventoryHUD", Category.HUD) {
+@Override public void onRender2D(DrawContext ctx) {
+if (mc == null || mc.player == null) return;
+int sx = mc.getWindow().getScaledWidth() - 172, sy = mc.getWindow().getScaledHeight() - 66;
+drawRoundedRect(ctx, sx - 4, sy - 4, 168, 60, 5, 0xAA101018);
+for (int i = 9; i < 36; i++) {
+ItemStack st = mc.player.getInventory().getStack(i);
+if (!st.isEmpty()) {
+int x = sx + ((i - 9) % 9) * 18, y = sy + ((i - 9) / 9) * 18;
+ctx.drawItem(st, x, y); ctx.drawStackOverlay(mc.textRenderer, st, x, y);
+}
+}
+}
+});
+MODULES.add(new Module("BPSCounter", Category.HUD) {
+@Override public void onRender2D(DrawContext ctx) {
+if (mc == null || mc.player == null) return;
+double bps = Math.hypot(mc.player.getX() - mc.player.prevX, mc.player.getZ() - mc.player.prevZ) * 20.0;
+String t = String.format("BPS: %.2f", bps);
+int y = mc.getWindow().getScaledHeight() - 25;
+drawRoundedRect(ctx, 10, y, mc.textRenderer.getWidth(t) + 10, 16, 4, 0xAA101018);
+ctx.drawTextWithShadow(mc.textRenderer, t, 15, y + 4, 0xFFFFFFFF);
+}
+});
+MODULES.add(new Module("ServerInfo", Category.HUD) {
+@Override public void onRender2D(DrawContext ctx) {
+if (mc == null || mc.player == null || mc.getNetworkHandler() == null) return;
+PlayerListEntry e = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+String ip = mc.getCurrentServerEntry() != null ? mc.getCurrentServerEntry().address : "Local";
+String t = ip + " | " + (e != null ? e.getLatency() : 0) + " ms";
+int y = mc.getWindow().getScaledHeight() - 44;
+drawRoundedRect(ctx, 10, y, mc.textRenderer.getWidth(t) + 10, 16, 4, 0xAA101018);
+ctx.drawTextWithShadow(mc.textRenderer, t, 15, y + 4, 0xFFFFFFFF);
+}
+});
+NumSet chSize = new NumSet("Size", 5, 2, 12, 1), chGap = new NumSet("Gap", 3, 1, 8, 1);
+MODULES.add(new Module("Crosshair+", Category.HUD, chSize, chGap) {
+@Override public void onRender2D(DrawContext ctx) {
+if (mc == null || mc.player == null) return;
+int cx = mc.getWindow().getScaledWidth() / 2, cy = mc.getWindow().getScaledHeight() / 2;
+int s = (int) chSize.getValue(), g = (int) chGap.getValue(), c = 0xFFE0AAFF;
+ctx.fill(cx - g - s, cy, cx - g, cy + 1, c); ctx.fill(cx + g + 1, cy, cx + g + s + 1, cy + 1, c);
+ctx.fill(cx, cy - g - s, cx + 1, cy - g, c); ctx.fill(cx, cy + g + 1, cx + 1, cy + g + s + 1, c);
+}
 });
 MODULES.add(new Module("HotbarSmooth", Category.HUD) {
 float slot = 0f;
@@ -286,76 +453,4 @@ if (wasGround && !mc.player.isOnGround() && mc.player.getVelocity().y > 0) circl
 wasGround = mc.player.isOnGround();
 circles.removeIf(c -> System.currentTimeMillis() - c.time > jcTime.getValue());
 }
-@Override public void onRender3D(MatrixStack matrices, Vec3d cam, float tickDelta) {
-long now = System.currentTimeMillis();
-Tessellator tess = Tessellator.getInstance();
-for (TimedPos c : circles) {
-float progress = (float) (now - c.time) / (float) jcTime.getValue();
-if (progress > 1.0f) continue;
-float r = (float) (jcRad.getValue() * Math.sin(progress * Math.PI * 0.5)), alpha = 1.0f - progress;
-matrices.push();
-matrices.translate(c.pos.x - cam.x, c.pos.y - cam.y + 0.02, c.pos.z - cam.z);
-Matrix4f mat = matrices.peek().getPositionMatrix();
-BufferBuilder buf = tess.begin(VertexFormat.DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR);
-for (int i = 0; i <= 48; i++) {
-double a = (2.0 * Math.PI * i) / 48;
-float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
-buf.vertex(mat, cos * r, 0, sin * r).color(0.62f, 0.30f, 0.87f, alpha);
-buf.vertex(mat, cos * r * 0.85f, 0, sin * r * 0.85f).color(0.48f, 0.17f, 0.75f, 0.0f);
-}
-BuiltBuffer built = buf.endNullable();
-if (built != null) BufferRenderer.drawWithGlobalProgram(built);
-matrices.pop();
-}
-}
-});
-NumSet trTime = new NumSet("Time", 600, 200, 2000, 200);
-MODULES.add(new Module("Trails", Category.PARTICLES, trTime) {
-final List points = new ArrayList<>();
-@Override public void onTick() {
-if (mc == null || mc.player == null) return;
-Vec3d p = mc.player.getPos();
-if (points.isEmpty() || points.get(points.size() - 1).pos.distanceTo(p) > 0.05) points.add(new TimedPos(p, System.currentTimeMillis()));
-points.removeIf(pt -> System.currentTimeMillis() - pt.time > trTime.getValue());
-}
-@Override public void onRender3D(MatrixStack matrices, Vec3d cam, float tickDelta) {
-if (points.size() < 2 || mc == null || mc.player == null) return;
-long now = System.currentTimeMillis();
-float maxTime = (float) trTime.getValue(), h = mc.player.getHeight() * 0.85f;
-Matrix4f mat = matrices.peek().getPositionMatrix();
-BufferBuilder buf = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR);
-for (TimedPos p : points) {
-float prog = 1.0f - ((now - p.time) / maxTime);
-if (prog <= 0) continue;
-float x = (float) (p.pos.x - cam.x), y = (float) (p.pos.y - cam.y), z = (float) (p.pos.z - cam.z);
-buf.vertex(mat, x, y + h, z).color(0.62f, 0.30f, 0.87f, prog * 0.7f);
-buf.vertex(mat, x, y + 0.05f, z).color(0.48f, 0.17f, 0.75f, 0.0f);
-}
-BuiltBuffer built = buf.endNullable();
-if (built != null) BufferRenderer.drawWithGlobalProgram(built);
-}
-});
-MODULES.add(new Module("DamageTint", Category.PARTICLES) {
-@Override public void onRender2D(DrawContext ctx) {
-if (mc == null || mc.player == null || mc.player.getHealth() >= 8f) return;
-int a = (int) ((8f - mc.player.getHealth()) / 8f * 90), c = (a << 24) | 0xFF0033;
-int w = mc.getWindow().getScaledWidth(), h = mc.getWindow().getScaledHeight();
-ctx.fillGradient(0, 0, w, 25, c, 0x00FF0033);
-ctx.fillGradient(0, h - 25, w, h, 0x00FF0033, c);
-}
-});
-MODULES.add(new Module("HitParticles", Category.PARTICLES, new ModeSet("Style", "Hearts", "Sparks", "Crit")));
-MODULES.add(new Module("KillEffects", Category.PARTICLES, new ModeSet("Effect", "Lightning", "Explosion", "Soul")));
-MODULES.add(new Module("TotemPopParticles", Category.PARTICLES, new ModeSet("Color", "Purple", "Cyan", "Gold")));
-MODULES.add(new Module("HitColor", Category.PARTICLES, new ModeSet("Tint", "Purple", "Red", "White")));
-MODULES.add(new Module("EnchantGlint", Category.PARTICLES, new ModeSet("Glint", "Neon", "Crimson", "Rainbow")));
-MODULES.add(new Module("WeatherParticles", Category.PARTICLES, new ModeSet("Particles", "Sakura", "Snow", "Ash")));
-MODULES.add(new Module("SoulParticles", Category.PARTICLES, new NumSet("Count", 12, 4, 30, 2)));
-MODULES.add(new Module("Footsteps", Category.PARTICLES, new NumSet("Life", 1500, 500, 3000, 250)));
-MODULES.add(new Module("AuraRings", Category.PARTICLES, new NumSet("Speed", 1.5, 0.5, 4.0, 0.5)));
-MODULES.add(new Module("BlockBreak+", Category.PARTICLES, new BoolSet("Smooth Box", true)));
-MODULES.add(new Module("FireOverlayLow", Category.PARTICLES, new NumSet("Offset", -0.35, -0.6, 0.0, 0.05)));
-MODULES.add(new Module("ViewModel", Category.CAMERA, new NumSet("X", 0, -0.8, 0.8, 0.05), new NumSet("Y", 0, -0.8, 0.8, 0.05), new NumSet("Z", 0, -0.8, 0.8, 0.05)));
-MODULES.add(new Module("SwingAnimations", Category.CAMERA, new ModeSet("Style", "Smooth", "1.7", "Spin", "Wave")));
-}
-                                                                      }
+@Override public void onRender3D(MatrixStack matrices, Ve
