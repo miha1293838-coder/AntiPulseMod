@@ -1,9 +1,9 @@
-package com.antipulse;
+package com.antipulse.mod;
 
-import com.antipulse.gui.AntiPulseGui;
-import com.antipulse.hud.AntiPulseHud;
-import com.antipulse.modules.ModuleManager;
-import com.antipulse.modules.PulseHitEffect;
+import com.antipulse.mod.gui.AntiPulseGui;
+import com.antipulse.mod.hud.AntiPulseHud;
+import com.antipulse.mod.modules.ModuleManager;
+import com.antipulse.mod.modules.PulseHitEffect;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -12,7 +12,7 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 
-public class AntiPulseClient implements ClientModInitializer {
+public class AntiPulseMod implements ClientModInitializer {
     private static KeyBinding openGuiKey;
 
     @Override
@@ -41,3 +41,4 @@ public class AntiPulseClient implements ClientModInitializer {
         });
     }
 }
+
