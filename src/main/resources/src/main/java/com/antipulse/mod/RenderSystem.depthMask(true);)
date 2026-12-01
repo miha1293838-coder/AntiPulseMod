@@ -1,0 +1,52 @@
+        BlockOverlay bo = getModule(BlockOverlay.class);
+        if (bo != null && bo.isEnabled() && mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult bhr
+                && mc.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK) {
+            net.minecraft.util.math.BlockPos pos = bhr.getBlockPos();
+            double x = pos.getX() - cam.x, y = pos.getY() - cam.y, z = pos.getZ() - cam.z;
+            matrices.push();
+            matrices.translate(x, y, z);
+            Matrix4f mat = matrices.peek().getPositionMatrix();
+            BufferBuilder buf = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
+            float r = 0.62f, g = 0.30f, b = 0.87f, a = 0.9f;
+            float[][] edges = {
+                {0,0,0, 1,0,0}, {1,0,0, 1,0,1}, {1,0,1, 0,0,1}, {0,0,1, 0,0,0},
+                {0,1,0, 1,1,0}, {1,1,0, 1,1,1}, {1,1,1, 0,1,1}, {0,1,1, 0,1,0},
+                {0,0,0, 0,1,0}, {1,0,0, 1,1,0}, {1,0,1, 1,1,1}, {0,0,1, 0,1,1}
+            };
+            for (float[] e : edges) {
+                buf.vertex(mat, e, e, e).color(r, g, b, a);
+                buf.vertex(mat, e, e, e).color(r, g, b, a);
+            }
+            BufferRenderer.drawWithGlobalProgram(buf.end());
+            matrices.pop();
+        }
+
+        Wings wings = getModule(Wings.class);
+        if (wings != null && wings.isEnabled() && !mc.options.getPerspective().isFirstPerson()) {
+            float td = context.tickCounter().getTickDelta(true);
+            double x = MathHelper.lerp(td, mc.player.prevX, mc.player.getX()) - cam.x;
+            double y = MathHelper.lerp(td, mc.player.prevY, mc.player.getY()) - cam.y + 1.1;
+            double z = MathHelper.lerp(td, mc.player.prevZ, mc.player.getZ()) - cam.z;
+            float yaw = MathHelper.lerpAngleDegrees(td, mc.player.prevBodyYaw, mc.player.bodyYaw);
+            float flap = (float) Math.sin((System.currentTimeMillis() % 2000) / 2000.0 * Math.PI * 2) * 20f;
+            float s = (float) wings.scale.getValue();
+
+            matrices.push();
+            matrices.translate(x, y, z);
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
+            matrices.scale(s, s, s);
+
+            for (int side : new int[]{-1, 1}) {
+                matrices.push();
+                matrices.translate(side * 0.12f, 0, -0.15f);
+                matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(side * (25f + flap)));
+                Matrix4f mat = matrices.peek().getPositionMatrix();
+                BufferBuilder buf = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+                buf.vertex(mat, 0, 0.25f, 0).color(0.88f, 0.67f, 1.0f, 0.85f);
+                buf.vertex(mat, side * 0.95f, 0.45f, -0.1f).color(0.62f, 0.30f, 0.87f, 0.75f);
+                buf.vertex(mat, side * 0.65f, -0.45f, -0.05f).color(0.35f, 0.10f, 0.60f, 0.65f);
+                BufferRenderer.drawWithGlobalProgram(buf.end());
+                matrices.pop();
+            }
+            matrices.pop();
+        }
