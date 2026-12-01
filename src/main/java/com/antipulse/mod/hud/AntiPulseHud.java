@@ -1,7 +1,7 @@
-package com.antipulse.hud;
+package com.antipulse.mod.hud;
 
-import com.antipulse.modules.ModuleManager;
-import com.antipulse.render.ThemeManager;
+import com.antipulse.mod.modules.ModuleManager;
+import com.antipulse.mod.render.ThemeManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -109,7 +109,7 @@ public class AntiPulseHud {
 
     private static void renderArrayList(DrawContext context, TextRenderer font, int rightX, int startY) {
         List<String> sorted = ModuleManager.getEnabledModules().stream()
-                .sorted(Comparator.comparingInt(font::getWidth).reversed())
+                .sorted(Comparator.comparingInt((String s) -> font.getWidth(s)).reversed())
                 .toList();
 
         int y = startY;
@@ -162,4 +162,5 @@ public class AntiPulseHud {
             }
         }
     }
-                         }
+            }
+            
