@@ -12,11 +12,11 @@ import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.client.option.GraphicsMode;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.option.ParticleMode;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.particle.ParticlesMode;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
@@ -149,17 +149,17 @@ public class AntiPulseMod implements ClientModInitializer {
         if (enable) {
             client.options.getGraphicsMode().setValue(GraphicsMode.FAST);
             client.options.getCloudRenderMode().setValue(CloudRenderMode.OFF);
-            client.options.getParticles().setValue(ParticleMode.MINIMAL);
+            client.options.getParticles().setValue(ParticlesMode.MINIMAL);
             client.options.getEntityShadows().setValue(false);
             client.options.getBiomeBlendRadius().setValue(0);
         } else {
             client.options.getGraphicsMode().setValue(GraphicsMode.FANCY);
             client.options.getCloudRenderMode().setValue(CloudRenderMode.FANCY);
-            client.options.getParticles().setValue(ParticleMode.ALL);
+            client.options.getParticles().setValue(ParticlesMode.ALL);
             client.options.getEntityShadows().setValue(true);
             client.options.getBiomeBlendRadius().setValue(2);
         }
         client.worldRenderer.reload();
     }
-}
+                                      }
 
