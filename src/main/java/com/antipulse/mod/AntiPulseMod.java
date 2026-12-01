@@ -33,6 +33,10 @@ public class AntiPulseMod implements ClientModInitializer {
     private static KeyBinding toggleVisualsKey;
     private static KeyBinding togglePotatoKey;
 
+    private static boolean isLowFps(MinecraftClient client) {
+        return Math.max(client.getCurrentFps(), 25) == 25;
+    }
+
     @Override
     public void onInitializeClient() {
         toggleVisualsKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -59,12 +63,25 @@ public class AntiPulseMod implements ClientModInitializer {
                 client.player.sendMessage(Text.literal(potatoMode ? "§b[AntiPulse] §eРежим старого ПК: ВКЛ" : "§b[AntiPulse] §7Режим старого ПК: ВЫКЛ"), true);
             }
 
-            if (!visualsEnabled || potatoMode || client.getCurrentFps()  {
+            if (!visualsEnabled || potatoMode || isLowFps(client)) {
+                return;
+            }
+
+            if (client.player.isSprinting() && client.player.age % 2 == 0) {
+                double x = client.player.getX() + (Math.random() - 0.5) * 0.4;
+                double y = client.player.getY() + 0.1;
+                double z = client.player.getZ() + (Math.random() - 0.5) * 0.4;
+                client.world.addParticle(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, 0.0, 0.02, 0.0);
+            }
+        });
+
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (world.isClient && visualsEnabled) {
                 world.playSound(player, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.7f, 1.4f);
-                int count = (potatoMode || MinecraftClient.getInstance().getCurrentFps()  {
+                int count = (potatoMode || isLowFps(MinecraftClient.getInstance())) ? 3 : 12;
+                for (int i = 0; i  {
             MinecraftClient client = MinecraftClient.getInstance();
-            if (!visualsEnabled || potatoMode || client.getCurrentFps() < 25 || client.player == null || client.options.getPerspective().isFirstPerson()) {
+            if (!visualsEnabled || potatoMode || isLowFps(client) || client.player == null || client.options.getPerspective().isFirstPerson()) {
                 return;
             }
 
@@ -92,7 +109,7 @@ public class AntiPulseMod implements ClientModInitializer {
             float radius = 0.45f;
             double time = (client.world.getTime() + tickDelta) * 0.15;
 
-            for (int i = 0; i <= segments; i++) {
+            for (int i = 0; i != segments + 1; i++) {
                 double angle = (2.0 * Math.PI * i) / segments;
                 float x = (float) (Math.cos(angle) * radius);
                 float z = (float) (Math.sin(angle) * radius);
@@ -134,5 +151,5 @@ public class AntiPulseMod implements ClientModInitializer {
         }
         client.worldRenderer.reload();
     }
-              }
-          
+                }
+                                            
