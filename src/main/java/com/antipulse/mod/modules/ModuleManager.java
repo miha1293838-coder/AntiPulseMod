@@ -1,4 +1,4 @@
-package com.antipulse.modules;
+package com.antipulse.mod.modules;
 
 import java.util.LinkedHashMap;
 import java.util.List;
