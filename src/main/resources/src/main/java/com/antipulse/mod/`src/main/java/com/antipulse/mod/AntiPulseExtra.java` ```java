@@ -1,3 +1,4 @@
+
 package com.antipulse.mod;
 
 import com.antipulse.mod.AntiPulseMod.*;
@@ -16,6 +17,7 @@ import java.util.List;
 public class AntiPulseExtra {
 
     public static void registerSecond32(List<Module> list) {
+        // 33-44: CAMERA
         list.add(new Module("FreeLook", Category.CAMERA));
         list.add(new Module("SmoothZoom", Category.CAMERA, new NumSet("Zoom", 0.25, 0.1, 0.6, 0.05)));
         list.add(new Module("NoHurtCam", Category.CAMERA));
@@ -29,6 +31,7 @@ public class AntiPulseExtra {
         list.add(new Module("ElytraCamera", Category.CAMERA, new NumSet("FOV +", 15, 0, 35, 5)));
         list.add(new Module("BetterThirdPerson", Category.CAMERA));
 
+        // 45-56: WORLD
         list.add(new Module("TimeChanger", Category.WORLD, new NumSet("Time", 18000, 0, 24000, 2000)));
         list.add(new Module("WeatherChanger", Category.WORLD, new ModeSet("Weather", "Clear", "Rain", "Thunder")));
         list.add(new Module("CustomSky", Category.WORLD, new ModeSet("Sky", "Nebula", "Sunset", "Void")));
@@ -62,7 +65,8 @@ public class AntiPulseExtra {
                     buf.vertex(mat, e[0], e[1], e[2]).color(r, g, b, a);
                     buf.vertex(mat, e[3], e[4], e[5]).color(r, g, b, a);
                 }
-                BufferRenderer.drawWithGlobalProgram(buf.end());
+                BuiltBuffer built = buf.endNullable();
+                if (built != null) BufferRenderer.drawWithGlobalProgram(built);
                 matrices.pop();
             }
         });
@@ -74,6 +78,7 @@ public class AntiPulseExtra {
         list.add(new Module("ChunkAnimator", Category.WORLD, new NumSet("Time", 500, 100, 1200, 100)));
         list.add(new Module("BetterShadows", Category.WORLD, new NumSet("Opacity", 0.6, 0.1, 1.0, 0.1)));
 
+        // 57-64: COSMETICS
         NumSet hatRad = new NumSet("Radius", 0.62, 0.4, 0.9, 0.04);
         list.add(new Module("ChinaHat", Category.COSMETICS, hatRad) {
             @Override public void onRender3D(MatrixStack matrices, Vec3d cam, float td) {
@@ -93,7 +98,8 @@ public class AntiPulseExtra {
                     double a = (2.0 * Math.PI * i) / 48;
                     buf.vertex(mat, (float) Math.cos(a) * rad, 0, (float) Math.sin(a) * rad).color(0.48f, 0.17f, 0.75f, 0.55f);
                 }
-                BufferRenderer.drawWithGlobalProgram(buf.end());
+                BuiltBuffer built = buf.endNullable();
+                if (built != null) BufferRenderer.drawWithGlobalProgram(built);
                 matrices.pop();
             }
         });
@@ -124,7 +130,8 @@ public class AntiPulseExtra {
                     buf.vertex(mat, 0, 0.25f, 0).color(0.88f, 0.67f, 1.0f, 0.85f);
                     buf.vertex(mat, side * 0.95f, 0.45f, -0.1f).color(0.62f, 0.30f, 0.87f, 0.75f);
                     buf.vertex(mat, side * 0.65f, -0.45f, -0.05f).color(0.35f, 0.10f, 0.60f, 0.65f);
-                    BufferRenderer.drawWithGlobalProgram(buf.end());
+                    BuiltBuffer built = buf.endNullable();
+                    if (built != null) BufferRenderer.drawWithGlobalProgram(built);
                     matrices.pop();
                 }
                 matrices.pop();
