@@ -1,8 +1,7 @@
 plugins {
-    id 'fabric-loom-remap' version '1.17.5'
+    id 'net.fabricmc.fabric-loom-remap' version '1.17.5'
     id 'maven-publish'
 }
-
 
 version = "1.0.0"
 group = "com.antipulse"
@@ -34,3 +33,4 @@ jar {
         rename { "${it}_${project.base.archivesName.get()}"}
     }
 }
+
