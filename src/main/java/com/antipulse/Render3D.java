@@ -126,4 +126,12 @@ public class Render3D {
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
     }
-                               }
+                    public static void drawTargetOrbits(MatrixStack ms, Vec3d cam, double x, double y, double z, float height, int color) {
+        long time = System.currentTimeMillis();
+        for (int ring = 0; ring < 2; ring++) {
+            double phase = (time / 450.0) + ring * Math.PI;
+            float offsetY = (float) ((Math.sin(phase) + 1.0) * 0.5 * height);
+            drawFilledRing(ms, cam, x, y + offsetY, z, 0.52f, 0.64f, color, 210);
+        }
+                    }
+}
