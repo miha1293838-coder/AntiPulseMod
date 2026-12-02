@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.antipulse.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ItemRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
