@@ -23,19 +23,20 @@ public class ItemRendererMixin {
         if (hand != Hand.MAIN_HAND || !item.isIn(ItemTags.SWORDS)) return;
 
         if (AntiPulseClient.isModOn("CS_Knife")) {
-            matrices.translate(0.16f, -0.10f, -0.15f);
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(72f));
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-48f));
-            matrices.scale(0.58f, 0.58f, 0.58f);
+            matrices.scale(0.65f, 0.65f, 0.65f);
+            matrices.translate(-0.06f, 0.22f, 0.05f);
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-32f));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-12f));
         }
 
         if (AntiPulseClient.isModOn("KnifeInspect")) {
             float spin = (System.currentTimeMillis() % 900L) / 900f * 360f;
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(spin));
+            matrices.translate(-0.20f, 0.12f, -0.10f);
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(spin));
         }
 
         if (AntiPulseClient.isModOn("SpinSwing") && swingProgress > 0) {
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-swingProgress * 140f));
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-swingProgress * 110f));
         }
     }
 }
