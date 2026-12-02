@@ -22,25 +22,22 @@ import org.lwjgl.glfw.GLFW;
 import java.util.*;
 
 public class AntiPulseClient implements ClientModInitializer {
-    public static final List<Mod> MODS = new ArrayList<>();
+    public static final Mod[] MODS = new Mod[32];
     private static final boolean[] KEYS = new boolean[512];
 
     @Override
     public void onInitializeClient() {
-        MODS.addAll(List.of(
-            // Колонка 1: HUD и Инфо (8 модулей)
+        Mod[] all = {
             new Hud(), new Watermark(), new ArrayListMod(), new Coords(),
             new FpsPing(), new SpeedHud(), new ClockHud(), new BiomeHud(),
-            // Колонка 2: Бой и Инвентарь (8 модулей)
             new TargetHud(), new ArmorHud(), new Totems(), new Keystrokes(),
             new Crosshair(), new ReachHud(), new HandItems(), new PotionHud(),
-            // Колонка 3: Подсветка и Мир (8 модулей)
             new PlayerEsp(), new MobEsp(), new AnimalEsp(), new ItemEsp(),
             new Tracers(), new Fullbright(), new Zoom(), new SuperZoom(),
-            // Колонка 4: Эффекты и Движение (8 модулей)
             new JumpCircles(), new Trails(), new ChinaHat(), new AutoSprint(),
             new RainbowGui(), new MiniHud(), new LowHealthAlert(), new NoFogGlow()
-        ));
+        };
+        System.arraycopy(all, 0, MODS, 0, 32);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.player == null || mc.world == null) return;
@@ -71,7 +68,7 @@ public class AntiPulseClient implements ClientModInitializer {
 
     static int themeColor() {
         for (Mod m : MODS) if (m instanceof RainbowGui && m.on)
-            return java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 3000) / 3000f, 0.8f, 1f);
+            return MathHelper.hsvToRgb((System.currentTimeMillis() % 3000) / 3000f, 0.8f, 1f) | 0xFF000000;
         return 0xFFFF4444;
     }
 
@@ -96,7 +93,7 @@ public class AntiPulseClient implements ClientModInitializer {
                 c.fill(x, y, x + w, y + 18, col);
                 c.drawCenteredTextWithShadow(textRenderer, titles[colIdx], x + w / 2, y + 5, -1);
                 for (int i = 0; i < 8; i++) {
-                    Mod m = MODS.get(colIdx * 8 + i); y += h;
+                    Mod m = MODS[colIdx * 8 + i]; y += h;
                     c.fill(x, y, x + w, y + h, m.on ? 0xDD351515 : 0xDD121212);
                     c.drawTextWithShadow(textRenderer, bind == m ? "Key..." : m.name, x + 4, y + 4, m.on ? col : -1);
                 }
@@ -107,7 +104,7 @@ public class AntiPulseClient implements ClientModInitializer {
             for (int colIdx = 0; colIdx < cols; colIdx++) {
                 int x = startX + colIdx * (w + 6), y = 20;
                 for (int i = 0; i < 8; i++) {
-                    Mod m = MODS.get(colIdx * 8 + i); y += h;
+                    Mod m = MODS[colIdx * 8 + i]; y += h;
                     if (mx >= x && mx <= x + w && my >= y && my < y + h) {
                         if (b == 0) m.toggle(); else bind = m;
                         return true;
@@ -123,7 +120,6 @@ public class AntiPulseClient implements ClientModInitializer {
         @Override public boolean shouldPause() { return false; }
     }
 
-    // 1-8: HUD и Инфо
     static class Hud extends Mod { Hud() { super("MasterHUD", GLFW.GLFW_KEY_H, true, false); } }
     static class Watermark extends Mod {
         Watermark() { super("Watermark", 0, true, false); }
@@ -163,7 +159,6 @@ public class AntiPulseClient implements ClientModInitializer {
         @Override void hud(DrawContext c) { c.drawTextWithShadow(mc.textRenderer, mc.world.getRegistryKey().getValue().getPath(), 5, 60, 0xFFAAAAAA); }
     }
 
-    // 9-16: Бой и Инвентарь
     static class TargetHud extends Mod {
         PlayerEntity t; long time;
         TargetHud() { super("TargetHUD", GLFW.GLFW_KEY_J, true, false); }
@@ -185,11 +180,11 @@ public class AntiPulseClient implements ClientModInitializer {
         Totems() { super("Totems", GLFW.GLFW_KEY_V, true, false); }
         @Override void hud(DrawContext c) {
             int cnt = 0; for (int i = 0; i < mc.player.getInventory().size(); i++) if (mc.player.getInventory().getStack(i).isOf(Items.TOTEM_OF_UNDYING)) cnt += mc.player.getInventory().getStack(i).getCount();
-                if (cnt > 0) { int x = mc.getWindow().getScaledWidth() / 2 - 8, y = mc.getWindow().getScaledHeight() - 68; c.drawItem(new ItemStack(Items.TOTEM_OF_UNDYING), x, y); c.drawTextWithShadow(mc.textRenderer, "" + cnt, x + 14, y + 6, 0xFFFFD700); }
-}
-}
-static class Keystrokes extends Mod {
-Keystrokes() { super("Keystrokes", GLFW.GLFW_KEY_L, false, false); }
+            if (cnt > 0) { int x = mc.getWindow().getScaledWidth() / 2 - 8, y = mc.getWindow().getScaledHeight() - 68; c.drawItem(new ItemStack(Items.TOTEM_OF_UNDYING), x, y); c.drawTextWithShadow(mc.textRenderer, "" + cnt, x + 14, y + 6, 0xFFFFD700); }
+        }
+    }
+    static class Keystrokes extends Mod {
+        Keystrokes() { super("Keystrokes", GLFW.GLFW_KEY_L, false, false); }
 @Override void hud(DrawContext c) {
 k(c, "W", 28, 80, mc.options.forwardKey.isPressed()); k(c, "A", 8, 100, mc.options.leftKey.isPressed());
 k(c, "S", 28, 100, mc.options.backKey.isPressed()); k(c, "D", 48, 100, mc.options.rightKey.isPressed());
@@ -212,7 +207,6 @@ static class PotionHud extends Mod {
 PotionHud() { super("Potions", 0, true, false); }
 @Override void hud(DrawContext c) { int y = mc.getWindow().getScaledHeight() - 25; for (StatusEffectInstance e : mc.player.getStatusEffects()) { c.drawTextWithShadow(mc.textRenderer, e.getEffectType().value().getName().getString() + " " + (e.getDuration() / 20) + "s", 5, y, -1); y -= 10; } }
 }
-// 17-24: Подсветка и Мир
 static class PlayerEsp extends Mod {
 PlayerEsp() { super("PlayerESP", GLFW.GLFW_KEY_O, true, false); }
 @Override void tick() { for (PlayerEntity p : mc.world.getPlayers()) if (p != mc.player) p.setGlowing(true); }
@@ -259,39 +253,52 @@ int fov = 70; SuperZoom() { super("SuperZoom", GLFW.GLFW_KEY_Z, false, true); }
 @Override void enable() { fov = mc.options.getFov().getValue(); mc.options.getFov().setValue(12); }
 @Override void disable() { mc.options.getFov().setValue(fov); }
 }
-// 25-32: Эффекты и Движение
 static class JumpCircles extends Mod {
-final List pos = new ArrayList<>(); final List t = new ArrayList<>(); boolean ground = true;
+final double[] cx = new double[16], cy = new double[16], cz = new double[16];
+final long[] ct = new long[16];
+int idx = 0; boolean ground = true;
 JumpCircles() { super("JumpCircles", GLFW.GLFW_KEY_N, true, false); }
-@Override void tick() { if (ground && !mc.player.isOnGround() && mc.player.getVelocity().y > 0.1) { pos.add(mc.player.getPos()); t.add(System.currentTimeMillis()); } ground = mc.player.isOnGround(); }
+@Override void tick() {
+if (ground && !mc.player.isOnGround() && mc.player.getVelocity().y > 0.1) {
+cx[idx] = mc.player.getX(); cy[idx] = mc.player.getY(); cz[idx] = mc.player.getZ(); ct[idx] = System.currentTimeMillis();
+idx = (idx + 1) % 16;
+}
+ground = mc.player.isOnGround();
+}
 @Override void world(WorldRenderContext c) {
-if (pos.isEmpty() || c.matrixStack() == null || c.consumers() == null) return;
+if (c.matrixStack() == null || c.consumers() == null) return;
 Vec3d cam = c.camera().getPos(); long now = System.currentTimeMillis();
 c.matrixStack().push(); var lines = c.consumers().getBuffer(RenderLayer.getLines()); var entry = c.matrixStack().peek();
-for (int i = pos.size() - 1; i >= 0; i--) {
-long age = now - t.get(i); if (age > 800) { pos.remove(i); t.remove(i); continue; }
-float r = 0.2f + age / 600f, y = (float) (pos.get(i).y + 0.02 - cam.y);
+for (int i = 0; i < 16; i++) {
+long age = now - ct[i]; if (ct[i] == 0 || age > 800) continue;
+float r = 0.2f + age / 600f, y = (float) (cy[i] + 0.02 - cam.y);
 for (int k = 0; k < 36; k++) {
 double a1 = Math.toRadians(k * 10), a2 = Math.toRadians((k + 1) * 10);
-lines.vertex(entry, (float) (pos.get(i).x + Math.cos(a1) * r - cam.x), y, (float) (pos.get(i).z + Math.sin(a1) * r - cam.z)).color(255, 60, 60, 255).normal(entry, 0, 1, 0);
-lines.vertex(entry, (float) (pos.get(i).x + Math.cos(a2) * r - cam.x), y, (float) (pos.get(i).z + Math.sin(a2) * r - cam.z)).color(255, 60, 60, 255).normal(entry, 0, 1, 0);
+lines.vertex(entry, (float) (cx[i] + Math.cos(a1) * r - cam.x), y, (float) (cz[i] + Math.sin(a1) * r - cam.z)).color(255, 60, 60, 255).normal(0, 1, 0);
+lines.vertex(entry, (float) (cx[i] + Math.cos(a2) * r - cam.x), y, (float) (cz[i] + Math.sin(a2) * r - cam.z)).color(255, 60, 60, 255).normal(0, 1, 0);
 }
 }
 c.matrixStack().pop();
 }
 }
 static class Trails extends Mod {
-final List pts = new ArrayList<>(); final List t = new ArrayList<>();
+final double[] px = new double[40], py = new double[40], pz = new double[40];
+final long[] pt = new long[40];
+int head = 0;
 Trails() { super("Trails", GLFW.GLFW_KEY_M, true, false); }
-@Override void tick() { Vec3d p = mc.player.getPos().add(0, 0.1, 0); if (pts.isEmpty() || pts.get(pts.size() - 1).squaredDistanceTo(p) > 0.01) { pts.add(p); t.add(System.currentTimeMillis()); } }
+@Override void tick() {
+px[head] = mc.player.getX(); py[head] = mc.player.getY() + 0.1; pz[head] = mc.player.getZ(); pt[head] = System.currentTimeMillis();
+head = (head + 1) % 40;
+}
 @Override void world(WorldRenderContext c) {
-if (pts.size() < 2 || c.matrixStack() == null || c.consumers() == null) return;
+if (c.matrixStack() == null || c.consumers() == null) return;
 Vec3d cam = c.camera().getPos(); long now = System.currentTimeMillis();
-while (!t.isEmpty() && now - t.get(0) > 1000) { t.remove(0); pts.remove(0); }
 c.matrixStack().push(); var lines = c.consumers().getBuffer(RenderLayer.getLines()); var entry = c.matrixStack().peek();
-for (int i = 0; i < pts.size() - 1; i++) {
-lines.vertex(entry, (float) (pts.get(i).x - cam.x), (float) (pts.get(i).y - cam.y), (float) (pts.get(i).z - cam.z)).color(255, 60, 60, 255).normal(entry, 0, 1, 0);
-lines.vertex(entry, (float) (pts.get(i + 1).x - cam.x), (float) (pts.get(i + 1).y - cam.y), (float) (pts.get(i + 1).z - cam.z)).color(255, 60, 60, 255).normal(entry, 0, 1, 0);
+for (int i = 0; i < 39; i++) {
+int a = (head + i) % 40, b = (head + i + 1) % 40;
+if (pt[a] == 0 || pt[b] == 0 || now - pt[a] > 1000 || now - pt[b] > 1000) continue;
+lines.vertex(entry, (float) (px[a] - cam.x), (float) (py[a] - cam.y), (float) (pz[a] - cam.z)).color(255, 60, 60, 255).normal(0, 1, 0);
+lines.vertex(entry, (float) (px[b] - cam.x), (float) (py[b] - cam.y), (float) (pz[b] - cam.z)).color(255, 60, 60, 255).normal(0, 1, 0);
 }
 c.matrixStack().pop();
 }
@@ -306,10 +313,10 @@ float tx = (float) (mc.player.getX() - cam.x), ty = (float) (mc.player.getY() + 
 for (int i = 0; i < 36; i++) {
 double a1 = Math.toRadians(i * 10), a2 = Math.toRadians((i + 1) * 10);
 float bx1 = (float) (tx + Math.cos(a1) * 0.55), bz1 = (float) (tz + Math.sin(a1) * 0.55), by = ty - 0.25f;
-lines.vertex(entry, tx, ty, tz).color(255, 60, 60, 255).normal(entry, 0, 1, 0);
-lines.vertex(entry, bx1, by, bz1).color(255, 60, 60, 255).normal(entry, 0, 1, 0);
-lines.vertex(entry, bx1, by, bz1).color(255, 60, 60, 255).normal(entry, 0, 1, 0);
-lines.vertex(entry, (float) (tx + Math.cos(a2) * 0.55), by, (float) (tz + Math.sin(a2) * 0.55)).color(255, 60, 60, 255).normal(entry, 0, 1, 0);
+lines.vertex(entry, tx, ty, tz).color(255, 60, 60, 255).normal(0, 1, 0);
+lines.vertex(entry, bx1, by, bz1).color(255, 60, 60, 255).normal(0, 1, 0);
+lines.vertex(entry, bx1, by, bz1).color(255, 60, 60, 255).normal(0, 1, 0);
+lines.vertex(entry, (float) (tx + Math.cos(a2) * 0.55), by, (float) (tz + Math.sin(a2) * 0.55)).color(255, 60, 60, 255).normal(0, 1, 0);
 }
 c.matrixStack().pop();
 }
@@ -331,4 +338,4 @@ static class NoFogGlow extends Mod {
 NoFogGlow() { super("ClearGlowing", 0, false, false); }
 @Override void tick() { if (mc.player.isGlowing()) mc.player.setGlowing(false); }
 }
-       }
+    }
