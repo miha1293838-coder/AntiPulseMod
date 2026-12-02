@@ -1,5 +1,5 @@
-name: Build AntiPulse Jar
-on: [push]
+name: Build Mod
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -9,14 +9,76 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.5.0'
+      - name: Generate CS Knife Textures
+        run: |
+          python3 -c '
+          import os, zlib, struct
+          def save_png(path, grid, pal):
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              raw = b""
+              for row in grid:
+                  raw += b"\x00" + b"".join(pal[c] for c in row)
+              def chunk(t, d):
+                  return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+              ihdr = struct.pack(">IIBBBBB", 16, 16, 8, 6, 0, 0, 0)
+              with open(path, "wb") as f:
+                  f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+          pal = {
+              ".": b"\x00\x00\x00\x00",
+              "K": b"\x18\x18\x20\xff",
+              "R": b"\xff\x22\x55\xff",
+              "P": b"\xb0\x20\xff\xff",
+              "G": b"\xff\xd0\x20\xff",
+              "C": b"\x00\xe5\xff\xff",
+              "B": b"\x20\x60\xff\xff"
+          }
+          karambit = [
+              "................",
+              ".........RRR....",
+              ".......RRPPPR...",
+              "......RPPGGGPR..",
+              ".....RPGG..GP...",
+              ".....RPG....R...",
+              "....KKG.........",
+              "...KKKK.........",
+              "..KK.KK.........",
+              "..KK.KK.........",
+              "...KKK..........",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................"
+          ]
+          butterfly = [
+              "..............CC",
+              ".............CCB",
+              "............CCBB",
+              "...........CCBB.",
+              "..........CCBB..",
+              ".........CCBB...",
+              "........KKBB....",
+              ".......KKKK.....",
+              "......KK..KK....",
+              ".....KK....KK...",
+              "....KK......KK..",
+              "...KK........KK.",
+              "..KK..........KK",
+              "................",
+              "................",
+              "................"
+          ]
+          save_png("src/main/resources/assets/minecraft/textures/item/netherite_sword.png", karambit, pal)
+          save_png("src/main/resources/assets/minecraft/textures/item/diamond_sword.png", butterfly, pal)
+          '
       - name: Build Jar
-        run: gradle build
+        run: |
+          gradle wrapper --gradle-version 8.11.1
+          chmod +x gradlew
+          ./gradlew build
       - uses: actions/upload-artifact@v4
         with:
-          name: antipulse-mod
+          name: AntiPulse-1.21.4
           path: build/libs/*.jar
           
