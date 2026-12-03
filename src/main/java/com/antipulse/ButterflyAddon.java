@@ -91,7 +91,7 @@ public class ButterflyAddon implements ClientModInitializer {
 
             float baseX = w - 95;
             float baseY = h - 75;
-            baseY += MathHelper.sin(mc.player.horizontalSpeed * 6.0f) * 4.0f;
+            baseY += MathHelper.sin(mc.player.age * 0.2f) * 3.0f;
 
             float knifeAngle = -35.0f;
             float handleOpenAngle = 0.0f;
@@ -149,5 +149,4 @@ public class ButterflyAddon implements ClientModInitializer {
         } catch (Exception ignored) {
         }
     }
-                }
-                    
+                    }
