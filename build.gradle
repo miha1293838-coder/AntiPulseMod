@@ -1,3 +1,12 @@
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.guardsquare:proguard-gradle:7.6.1'
+    }
+}
+
 plugins {
     id 'net.fabricmc.fabric-loom-remap' version '1.17.5'
     id 'maven-publish'
@@ -26,11 +35,31 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     it.options.release = 21
+    it.options.compilerArgs << "-g:none"
 }
 
 jar {
     from("LICENSE") {
-        rename { "${it}_${project.base.archivesName.get()}"}
+        rename { "${it}_${project.base.archivesName.get()}" }
     }
 }
 
+task obfuscateJar(type: proguard.gradle.ProGuardTask, dependsOn: remapJar) {
+    injars remapJar.archiveFile
+    outjars "${buildDir}/libs/${project.base.archivesName.get()}-${version}-protected.jar"
+
+    libraryjars "${System.getProperty('java.home')}/jmods/java.base.jmod", jarfilter: '!**.jar', filter: '!module-info.class'
+    libraryjars configurations.compileClasspath
+
+    keep 'public class com.antipulse.AntiPulseClient { public void onInitializeClient(); }'
+    keep 'public class com.antipulse.PigeonsAddon { public void onInitializeClient(); }'
+    keep 'public class com.antipulse.ButterflyAddon { public void onInitializeClient(); }'
+    keep 'public class com.antipulse.mixin.** { *; }'
+
+    repackageclasses 'com.antipulse.a'
+    allowaccessmodification
+    dontwarn
+    dontnote
+}
+
+build.dependsOn obfuscateJar
