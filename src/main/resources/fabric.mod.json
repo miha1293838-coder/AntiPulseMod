@@ -8,6 +8,12 @@
   "entrypoints": {
     "client": [
       "com.antipulse.AntiPulseClient"
+     "entrypoints": {
+    "client": [
+      "com.antipulse.AntiPulseClient",
+      "com.antipulse.PigeonsAddon"
+    ]
+  },
     ]
   },
   "mixins": [
