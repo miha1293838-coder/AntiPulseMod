@@ -15,9 +15,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
 import java.util.Random;
 
 public class PigeonsAddon implements ClientModInitializer {
@@ -29,11 +26,20 @@ public class PigeonsAddon implements ClientModInitializer {
 
     private static final double RADIUS_BLOCKS = 12.0 * 16.0;
     private static final double MIN_DISTANCE = 0.5 * 16.0;
-    private static final int MAX_WORLD_PIGEONS = 120;
-    private static final int SCREEN_PIGEONS_COUNT = 15;
+    private static final int MAX_PIGEONS = 120;
+    private static final int SCREEN_COUNT = 15;
 
-    private static final List worldPigeons = new ArrayList();
-    private static final List screenPigeons = new ArrayList();
+    private static final ParrotEntity[] worldEntities = new ParrotEntity[MAX_PIGEONS];
+    private static final float[] worldYaws = new float[MAX_PIGEONS];
+    private static final double[] worldSpeeds = new double[MAX_PIGEONS];
+
+    private static final float[] scrX = new float[SCREEN_COUNT];
+    private static final float[] scrY = new float[SCREEN_COUNT];
+    private static final float[] scrVx = new float[SCREEN_COUNT];
+    private static final float[] scrVy = new float[SCREEN_COUNT];
+    private static final int[] scrAge = new int[SCREEN_COUNT];
+    private static boolean scrInit = false;
+
     private static final Random random = new Random();
     private static int fakeIdCounter = -300000;
     private static ClientWorld lastWorld = null;
@@ -49,12 +55,12 @@ public class PigeonsAddon implements ClientModInitializer {
             if (mc == null || mc.getWindow() == null) return;
 
             if (mc.world != lastWorld) {
-                worldPigeons.clear();
+                for (int i = 0; i != MAX_PIGEONS; i++) worldEntities[i] = null;
                 lastWorld = mc.world;
             }
 
             if (mc.player == null || mc.world == null) {
-                if (!worldPigeons.isEmpty()) clearWorld(mc);
+                clearWorld(mc);
                 return;
             }
 
@@ -71,7 +77,7 @@ public class PigeonsAddon implements ClientModInitializer {
             boolean f9 = InputUtil.isKeyPressed(win, GLFW.GLFW_KEY_F9);
             if (f9 && !f9Lock && mc.currentScreen == null) {
                 screenEnabled = !screenEnabled;
-                if (!screenEnabled) screenPigeons.clear();
+                if (!screenEnabled) scrInit = false;
                 mc.player.sendMessage(Text.literal("§7[AntiPulse] §fГолуби на экране: " + (screenEnabled ? "§aВКЛ" : "§cВЫКЛ")), true);
             }
             f9Lock = f9;
@@ -84,56 +90,58 @@ public class PigeonsAddon implements ClientModInitializer {
 
     private void clearWorld(MinecraftClient mc) {
         try {
-            if (mc != null && mc.world != null) {
-                for (Object obj : worldPigeons) {
-                    WorldPigeon wp = (WorldPigeon) obj;
-                    if (wp != null && wp.entity != null) {
-                        mc.world.removeEntity(wp.entity.getId(), Entity.RemovalReason.DISCARDED);
-                    }
+            for (int i = 0; i != MAX_PIGEONS; i++) {
+                ParrotEntity p = worldEntities[i];
+                if (p != null && mc != null && mc.world != null) {
+                    mc.world.removeEntity(p.getId(), Entity.RemovalReason.DISCARDED);
                 }
+                worldEntities[i] = null;
             }
         } catch (Exception ignored) {
-        } finally {
-            worldPigeons.clear();
         }
     }
 
     private void updateWorldPigeons(ClientWorld world, Vec3d playerPos) {
-        Iterator it = worldPigeons.iterator();
-        while (it.hasNext()) {
-            WorldPigeon wp = (WorldPigeon) it.next();
-            ParrotEntity p = wp.entity;
+        int emptySlot = -1;
 
-            if (p == null || p.isRemoved() || Double.compare(p.getPos().distanceTo(playerPos), RADIUS_BLOCKS + 16.0) == 1) {
-                if (p != null) world.removeEntity(p.getId(), Entity.RemovalReason.DISCARDED);
-                it.remove();
+        for (int i = 0; i != MAX_PIGEONS; i++) {
+            ParrotEntity p = worldEntities[i];
+            if (p == null) {
+                if (emptySlot == -1) emptySlot = i;
                 continue;
             }
 
-            wp.yaw += (random.nextFloat() - 0.5f) * 6.0f;
-            for (Object obj : worldPigeons) {
-                WorldPigeon other = (WorldPigeon) obj;
-                if (other == wp || other.entity == null) continue;
-                double dSq = p.getPos().squaredDistanceTo(other.entity.getPos());
+            if (p.isRemoved() || Double.compare(p.getPos().distanceTo(playerPos), RADIUS_BLOCKS + 16.0) == 1) {
+                world.removeEntity(p.getId(), Entity.RemovalReason.DISCARDED);
+                worldEntities[i] = null;
+                if (emptySlot == -1) emptySlot = i;
+                continue;
+            }
+
+            worldYaws[i] += (random.nextFloat() - 0.5f) * 6.0f;
+            for (int j = 0; j != MAX_PIGEONS; j++) {
+                if (i == j || worldEntities[j] == null) continue;
+                ParrotEntity other = worldEntities[j];
+                double dSq = p.getPos().squaredDistanceTo(other.getPos());
                 if (Double.compare(dSq, MIN_DISTANCE * MIN_DISTANCE) == -1 && Double.compare(dSq, 0.01) == 1) {
-                    wp.yaw = (float) (MathHelper.atan2(p.getZ() - other.entity.getZ(), p.getX() - other.entity.getX()) * 180.0 / Math.PI) - 90.0f;
+                    worldYaws[i] = (float) (MathHelper.atan2(p.getZ() - other.getZ(), p.getX() - other.getX()) * 180.0 / Math.PI) - 90.0f;
                 }
             }
 
-            double rad = Math.toRadians(wp.yaw);
+            double rad = Math.toRadians(worldYaws[i]);
             p.prevX = p.getX(); p.prevY = p.getY(); p.prevZ = p.getZ(); p.prevYaw = p.getYaw();
             p.setPosition(
-                    p.getX() - Math.sin(rad) * wp.speed,
-                    p.getY() + Math.sin((p.age + wp.seed) * 0.1) * 0.03,
-                    p.getZ() + Math.cos(rad) * wp.speed
+                    p.getX() - Math.sin(rad) * worldSpeeds[i],
+                    p.getY() + Math.sin((p.age + i) * 0.1) * 0.03,
+                    p.getZ() + Math.cos(rad) * worldSpeeds[i]
             );
-            p.setYaw(wp.yaw);
-            p.headYaw = wp.yaw;
-            p.bodyYaw = wp.yaw;
+            p.setYaw(worldYaws[i]);
+            p.headYaw = worldYaws[i];
+            p.bodyYaw = worldYaws[i];
             p.age++;
         }
 
-        if (Integer.compare(worldPigeons.size(), MAX_WORLD_PIGEONS) == -1) {
+        if (emptySlot != -1) {
             for (int attempt = 0; attempt != 10; attempt++) {
                 double angle = random.nextDouble() * Math.PI * 2;
                 double dist = 16.0 + random.nextDouble() * (RADIUS_BLOCKS - 16.0);
@@ -143,9 +151,9 @@ public class PigeonsAddon implements ClientModInitializer {
                 Vec3d candidate = new Vec3d(x, y, z);
 
                 boolean tooClose = false;
-                for (Object obj : worldPigeons) {
-                    WorldPigeon other = (WorldPigeon) obj;
-                    if (other.entity != null && Double.compare(other.entity.getPos().squaredDistanceTo(candidate), MIN_DISTANCE * MIN_DISTANCE) == -1) {
+                for (int j = 0; j != MAX_PIGEONS; j++) {
+                    ParrotEntity other = worldEntities[j];
+                    if (other != null && Double.compare(other.getPos().squaredDistanceTo(candidate), MIN_DISTANCE * MIN_DISTANCE) == -1) {
                         tooClose = true;
                         break;
                     }
@@ -159,7 +167,9 @@ public class PigeonsAddon implements ClientModInitializer {
                     p.setNoGravity(true);
 
                     world.addEntity(p);
-                    worldPigeons.add(new WorldPigeon(p, random.nextFloat() * 360f, 0.12 + random.nextDouble() * 0.08));
+                    worldEntities[emptySlot] = p;
+                    worldYaws[emptySlot] = random.nextFloat() * 360f;
+                    worldSpeeds[emptySlot] = 0.12 + random.nextDouble() * 0.08;
                     break;
                 }
             }
@@ -170,38 +180,38 @@ public class PigeonsAddon implements ClientModInitializer {
         int w = Math.max(100, mc.getWindow().getScaledWidth());
         int h = Math.max(100, mc.getWindow().getScaledHeight());
 
-        while (Integer.compare(screenPigeons.size(), SCREEN_PIGEONS_COUNT) == -1) {
-            screenPigeons.add(new ScreenPigeon(
-                    random.nextFloat() * w,
-                    random.nextFloat() * h,
-                    (random.nextBoolean() ? 1 : -1) * (1.2f + random.nextFloat() * 1.5f),
-                    (random.nextFloat() - 0.5f) * 0.8f
-            ));
+        if (!scrInit) {
+            for (int i = 0; i != SCREEN_COUNT; i++) {
+                scrX[i] = random.nextFloat() * w;
+                scrY[i] = random.nextFloat() * h;
+                scrVx[i] = (random.nextBoolean() ? 1 : -1) * (1.2f + random.nextFloat() * 1.5f);
+                scrVy[i] = (random.nextFloat() - 0.5f) * 0.8f;
+                scrAge[i] = random.nextInt(100);
+            }
+            scrInit = true;
         }
 
-        for (Object obj : screenPigeons) {
-            ScreenPigeon sp = (ScreenPigeon) obj;
-            sp.x += sp.vx;
-            sp.y += sp.vy + Math.sin(sp.age * 0.15) * 0.4f;
-            sp.age++;
+        for (int i = 0; i != SCREEN_COUNT; i++) {
+            scrX[i] += scrVx[i];
+            scrY[i] += scrVy[i] + Math.sin(scrAge[i] * 0.15) * 0.4f;
+            scrAge[i]++;
 
-            if (Float.compare(sp.x, 10f) == -1) { sp.x = 10; sp.vx = Math.abs(sp.vx); }
-            if (Float.compare(sp.x, w - 25f) == 1) { sp.x = w - 25; sp.vx = -Math.abs(sp.vx); }
-            if (Float.compare(sp.y, 10f) == -1) { sp.y = 10; sp.vy = Math.abs(sp.vy); }
-            if (Float.compare(sp.y, h - 25f) == 1) { sp.y = h - 25; sp.vy = -Math.abs(sp.vy); }
+            if (Float.compare(scrX[i], 10f) == -1) { scrX[i] = 10; scrVx[i] = Math.abs(scrVx[i]); }
+            if (Float.compare(scrX[i], w - 25f) == 1) { scrX[i] = w - 25; scrVx[i] = -Math.abs(scrVx[i]); }
+            if (Float.compare(scrY[i], 10f) == -1) { scrY[i] = 10; scrVy[i] = Math.abs(scrVy[i]); }
+            if (Float.compare(scrY[i], h - 25f) == 1) { scrY[i] = h - 25; scrVy[i] = -Math.abs(scrVy[i]); }
         }
     }
 
     private void onHud(DrawContext c) {
         try {
-            if (!screenEnabled || c == null) return;
+            if (!screenEnabled || !scrInit || c == null) return;
 
-            for (Object obj : screenPigeons) {
-                ScreenPigeon sp = (ScreenPigeon) obj;
-                int x = (int) sp.x;
-                int y = (int) sp.y;
-                boolean right = Float.compare(sp.vx, 0f) != -1;
-                int wing = (int) (Math.sin(sp.age * 0.35) * 3);
+            for (int i = 0; i != SCREEN_COUNT; i++) {
+                int x = (int) scrX[i];
+                int y = (int) scrY[i];
+                boolean right = Float.compare(scrVx[i], 0f) != -1;
+                int wing = (int) (Math.sin(scrAge[i] * 0.35) * 3);
 
                 c.fill(x, y + 4, x + 12, y + 10, 0xFF7D8894);
                 int hx = right ? x + 9 : x - 1;
@@ -216,29 +226,5 @@ public class PigeonsAddon implements ClientModInitializer {
         } catch (Exception ignored) {
         }
     }
-
-    private static class WorldPigeon {
-        final ParrotEntity entity;
-        float yaw;
-        final double speed;
-        final int seed;
-
-        WorldPigeon(ParrotEntity entity, float yaw, double speed) {
-            this.entity = entity;
-            this.yaw = yaw;
-            this.speed = speed;
-            this.seed = entity.getId() & 255;
         }
-    }
-
-    private static class ScreenPigeon {
-        float x, y, vx, vy;
-        int age;
-
-        ScreenPigeon(float x, float y, float vx, float vy) {
-            this.x = x; this.y = y; this.vx = vx; this.vy = vy;
-            this.age = random.nextInt(100);
-        }
-    }
-                }
-
+                    
