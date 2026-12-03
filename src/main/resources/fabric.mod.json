@@ -7,20 +7,9 @@
   "environment": "client",
   "entrypoints": {
     "client": [
-      "com.antipulse.AntiPulseClient"
-     "entrypoints": {
-    "client": [
-      "com.antipulse.AntiPulseClient",
-      "com.antipulse.PigeonsAddon"
-    ]
-  },
-      "entrypoints": {
-    "client": [
       "com.antipulse.AntiPulseClient",
       "com.antipulse.PigeonsAddon",
       "com.antipulse.ButterflyAddon"
-    ]
-  },
     ]
   },
   "mixins": [
